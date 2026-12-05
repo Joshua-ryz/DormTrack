@@ -50,10 +50,17 @@ public final class InputHelper {
 
     public static boolean readYesNo(String prompt) {
         while (true) {
-            System.out.print(prompt + " (Y/N): ");
+            System.out.print(prompt);
             String value = SCANNER.nextLine().trim();
-            if (value.equalsIgnoreCase("Y") || value.equalsIgnoreCase("YES")) return true;
-            if (value.equalsIgnoreCase("N") || value.equalsIgnoreCase("NO")) return false;
+
+            if (value.equalsIgnoreCase("Y") || value.equalsIgnoreCase("YES")) {
+                return true;
+            }
+
+            if (value.equalsIgnoreCase("N") || value.equalsIgnoreCase("NO")) {
+                return false;
+            }
+
             System.out.println("Please enter Y or N.");
         }
     }

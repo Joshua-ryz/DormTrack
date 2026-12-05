@@ -14,12 +14,12 @@ public class MainMenu {
     private final ReportGenerator reports;
 
     public MainMenu(DormitoryManager dorm) {
-        this.dorm = dorm;
-        this.studentMenu = new StudentMenu(dorm);
-        this.roomMenu = new RoomMenu(dorm);
-        this.assignmentMenu = new AssignmentMenu(dorm);
-        this.paymentMenu = new PaymentMenu(dorm);
-        this.reports = new ReportGenerator(dorm);
+    this.dorm = dorm;
+    this.studentMenu = new StudentMenu(dorm.getStudentManager());
+    this.roomMenu = new RoomMenu(dorm);
+    this.assignmentMenu = new AssignmentMenu(dorm.getAssignmentManager());
+    this.paymentMenu = new PaymentMenu(dorm.getPaymentManager());
+    this.reports = new ReportGenerator(dorm);
     }
 
     public void run() {
@@ -32,10 +32,10 @@ public class MainMenu {
             showMenu();
             int choice = InputHelper.readInt("Select an option: ");
             switch (choice) {
-                case 1 -> studentMenu.show();
+                case 1 -> studentMenu.run();
                 case 2 -> roomMenu.show();
-                case 3 -> assignmentMenu.show();
-                case 4 -> paymentMenu.show();
+                case 3 -> assignmentMenu.run();
+                case 4 -> paymentMenu.displayMenu();
                 case 5 -> searchAndSortMenu();
                 case 6 -> reportsMenu();
                 case 7 -> save();

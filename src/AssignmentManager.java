@@ -225,4 +225,67 @@ public class AssignmentManager {
             throw new AssignmentException("Could not load assignments.", e);
         }
     }
+
+    public void addLoadedAssignment(RoomAssignment assignment) {
+        if (assignment != null) {
+            assignments.add(assignment);
+        }
+    }
+
+    public void rebuildOccupancy() {
+        for (Room room : roomManager.getAll()) {
+            room.resetOccupancy();
+        }
+        for (RoomAssignment assignment : assignments) {
+            if (assignment.isActive()) {
+                try {
+                    assignment.getRoom().addOccupant();
+                } catch (RoomException ignored) {
+                    // Occupancy already validated on load; ignore if inconsistent
+                }
+            }
+        }
+    }
+
+    public List<RoomAssignment> getAll() {
+        return Collections.unmodifiableList(new ArrayList<>(assignments));
+    }
+
+    public List<RoomAssignment> getHistoryByStudent(String studentId) {
+        List<RoomAssignment> history = new ArrayList<>();
+        if (studentId == null) return history;
+        String cleanId = studentId.trim();
+        for (RoomAssignment a : assignments) {
+            if (a.getStudentId().equalsIgnoreCase(cleanId)) {
+                history.add(a);
+            }
+        }
+        return history;
+    }
+
+    public List<RoomAssignment> getHistoryByRoom(String roomNumber) {
+        List<RoomAssignment> history = new ArrayList<>();
+        if (roomNumber == null) return history;
+        String cleanNum = roomNumber.trim();
+        for (RoomAssignment a : assignments) {
+            if (a.getRoom() != null && a.getRoom().getRoomNumber().equalsIgnoreCase(cleanNum)) {
+                history.add(a);
+            }
+        }
+        return history;
+    }
+
+    public RoomAssignment getLatestAssignment(String studentId) {
+        if (studentId == null) return null;
+        String cleanId = studentId.trim();
+        RoomAssignment latest = null;
+        for (RoomAssignment a : assignments) {
+            if (a.getStudentId().equalsIgnoreCase(cleanId)) {
+                if (latest == null || a.getAssignedDate().isAfter(latest.getAssignedDate())) {
+                    latest = a;
+                }
+            }
+        }
+        return latest;
+    }
 }

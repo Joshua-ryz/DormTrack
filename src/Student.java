@@ -2,7 +2,7 @@
  * Member 1 - Radaza
  * Represents a student registered in DormTrack.
  */
-public class Student extends Person implements Comparable<Student> {
+public class Student extends Person implements Comparable<Student>, Storable {
     private final String studentId;
     private String course;
     private int yearLevel;

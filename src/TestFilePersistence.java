@@ -23,7 +23,7 @@ public class TestFilePersistence {
         DormitoryManager d1 = new DormitoryManager(FOLDER);
         d1.getStudentManager().registerStudent(new Student("2026-00123", "Juan Dela Cruz", "09171234567", "BSCS", 2));
         d1.getRoomManager().addRoom(new Room("A-101", RoomType.DOUBLE, 2, 8000.0, false));
-        d1.getAssignmentManager().assignStudent("2026-00123", "A-101");
+        d1.getAssignmentManager().assignStudent("ASSIGNMENT_ID","2026-00123","A-101",LocalDate.now());
         d1.getPaymentManager().recordPayment("2026-00123", 3000.0, LocalDate.of(2026, 11, 29), "First payment");
         d1.saveAllData();
         check("Data files written after saving", Files.size(Paths.get(FOLDER, "assignments.txt")) > 0

@@ -14,11 +14,11 @@ public class DormitoryManager {
     public DormitoryManager() { this("data"); }
 
     public DormitoryManager(String dataFolder) {
-        studentManager    = new StudentManager();
-        roomManager       = new RoomManager();
-        assignmentManager = new AssignmentManager(studentManager, roomManager);
+        studentManager = new StudentManager();
+        roomManager    = new RoomManager();
+        fileManager    = new FileManager(dataFolder);
+        assignmentManager = new AssignmentManager(studentManager, roomManager, fileManager);
         paymentManager    = new PaymentManager(assignmentManager, roomManager);
-        fileManager       = new FileManager(dataFolder);
         admin             = new Admin("Dormitory Administrator", "09000000000", "admin", "admin123");
     }
 
@@ -75,7 +75,11 @@ public class DormitoryManager {
         if (!assignmentManager.getHistoryByStudent(studentId).isEmpty())
             throw new DormTrackException("Student " + studentId
                     + " has assignment records and cannot be deleted (history is preserved).");
-        studentManager.deleteStudent(studentId);
+        try {
+            studentManager.deleteStudent(studentId);
+        } catch (StudentException e) {
+            throw new DormTrackException("Failed to delete student: " + e.getMessage(), e);
+        }
     }
 
     public void deleteRoom(String roomNumber) throws DormTrackException {

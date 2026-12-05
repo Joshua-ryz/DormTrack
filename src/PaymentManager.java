@@ -234,4 +234,14 @@ public class PaymentManager {
         }
         return debtors;
     }
+
+    public List<Payment> getAll() {
+        return new ArrayList<>(payments);
+    }
+
+    public void addLoadedPayment(Payment payment) {
+        if (payment != null) {
+            payments.add(payment);
+        }
+    }
 }

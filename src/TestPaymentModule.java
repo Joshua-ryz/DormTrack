@@ -1,100 +1,152 @@
+
+/**
+ * Test driver for the Payment module (TC4).
+ *
+ * Scenario: semester fee of 8,000. Pay 3,000 (Partial, balance 5,000).
+ * Try 0, a negative amount, and 6,000 (all rejected). Pay 5,000 (Paid, balance 0).
+ *
+ * @author Member 4
+ */
 import java.time.LocalDate;
-import java.util.List;
 
 public class TestPaymentModule {
+
+    private static int passed = 0;
+    private static int failed = 0;
+
+    private static void check(String description, boolean condition) {
+        if (condition) {
+            passed++;
+            System.out.println("PASS: " + description);
+        } else {
+            failed++;
+            System.out.println("FAIL: " + description);
+        }
+    }
+
+    private static boolean close(double a, double b) {
+        return Math.abs(a - b) < 0.001;
+    }
+
+    /** Tries a payment that must be rejected with a PaymentException. */
+    private static void expectRejected(PaymentManager pm, String studentId,
+                                       double amount, String label) {
+        try {
+            pm.recordPayment(studentId, amount, LocalDate.now(), "invalid test");
+            check(label + " is rejected", false);
+        } catch (PaymentException e) {
+            check(label + " is rejected: " + e.getMessage(), true);
+        } catch (Exception e) {
+            check(label + " threw the wrong exception type: " + e, false);
+        }
+    }
+
     public static void main(String[] args) {
-        StudentManager studentManager = new StudentManager() {
-            private final List<Student> list = List.of(
-                    new Student("2026-00001", "Juan Dela Cruz", "09171234567", "BSCS", 2),
-                    new Student("2026-00002", "Maria Santos", "09187654321", "BSIT", 1));
-
-            @Override
-            public Student findById(String id) {
-                return list.stream().filter(s -> s.getStudentId().equals(id)).findFirst().orElse(null);
-            }
-
-            @Override
-            public List<Student> getAllStudents() {
-                return list;
-            }
-        };
-
-        RoomManager roomManager = new RoomManager() {
-            private final Room r1 = new Room("A-101", RoomType.DOUBLE, 2, 8000.0, false);
-
-            @Override
-            public Room findRoom(String roomNumber) {
-                return "A-101".equals(roomNumber) ? r1 : null;
-            }
-        };
-
-        AssignmentManager assignmentManager = new AssignmentManager() {
-            @Override
-            public RoomAssignment getLatestAssignment(String studentId) {
-                Student s = studentManager.findById(studentId);
-                Room r = roomManager.findRoom("A-101");
-                if (s != null && r != null) {
-                    return new RoomAssignment("ASG-001", s, r, LocalDate.of(2026, 11, 1), null, null,
-                            AssignmentStatus.ASSIGNED);
-                }
-                return null;
-            }
-        };
-
-        PaymentManager pm = new PaymentManager(assignmentManager, roomManager, studentManager);
+        System.out.println("=== TC4: Payment Module ===");
 
         try {
-            Payment p1 = pm.recordPayment("2026-00001", 3000.0, LocalDate.of(2026, 11, 10), "Initial payment");
-            assertEquals(5000.0, pm.getRemainingBalance("2026-00001"), "Balance after P3,000 should be P5,000");
-            assertEquals(PaymentManager.PaymentStatus.PARTIAL, pm.getPaymentStatus("2026-00001"),
-                    "Status should be PARTIAL");
+            // ---- Setup: one student assigned to one room with fee 8,000 ----
+            StudentManager sm = new StudentManager();
+            RoomManager rm = new RoomManager();
+            FileManager fm = new FileManager();
 
-            assertThrows(() -> pm.recordPayment("2026-00001", 0.0, LocalDate.now(), "Zero"), "Reject P0");
-            assertThrows(() -> pm.recordPayment("2026-00001", -500.0, LocalDate.now(), "Negative"), "Reject negative");
-            assertThrows(() -> pm.recordPayment("2026-00001", 6000.0, LocalDate.now(), "Overpay"), "Reject P6,000");
+            AssignmentManager am = new AssignmentManager(sm, rm, fm);
+            PaymentManager pm = new PaymentManager(am, rm);
 
-            Payment p2 = pm.recordPayment("2026-00001", 5000.0, LocalDate.of(2026, 11, 20), "Final balance");
-            assertEquals(0.0, pm.getRemainingBalance("2026-00001"), "Balance after P5,000 should be P0");
-            assertEquals(PaymentManager.PaymentStatus.PAID, pm.getPaymentStatus("2026-00001"), "Status should be PAID");
+            String studentId = "2026-00123";
 
-            List<Student> unpaid = pm.getStudentsWithBalance();
-            System.out.println("Unpaid count: " + unpaid.size() + " (expected 1 for 2026-00002)");
+            sm.registerStudent(new Student(
+                    studentId, "Juan Dela Cruz",
+                    "09171234567", "BSIT", 1
+            ));
 
-            String serialized = p1.toFileString();
-            Payment deserialized = Payment.fromFileString(serialized);
-            System.out.println("Serialized: " + serialized);
-            System.out.println("Deserialized: " + deserialized + " | Second pay ID: " + p2.getPaymentId());
-            System.out.println("ALL PAYMENT MODULE CHECKS PASSED!");
+            rm.addRoom(new Room(
+                    "A-101", RoomType.values()[0], 2, 8000.00, false
+            ));
+
+            am.assignStudent(
+                    "ASSIGN-001",
+                    studentId,
+                    "A-101",
+                    LocalDate.now()
+            );
+
+            // ---- Before any payment ----
+            check("Amount due equals the room fee (8000)",
+                    close(pm.getAmountDue(studentId), 8000.00));
+
+            check("Status is Unpaid before any payment",
+                    pm.getPaymentStatus(studentId).name()
+                            .equalsIgnoreCase("UNPAID"));
+
+            // ---- Pay 3,000 ----
+            pm.recordPayment(studentId, 3000.00,
+                    LocalDate.now(), "First payment");
+
+            check("Total paid is 3000",
+                    close(pm.getTotalPaid(studentId), 3000.00));
+
+            check("Balance is 5000 after paying 3000",
+                    close(pm.getRemainingBalance(studentId), 5000.00));
+
+            check("Status is Partial after paying 3000",
+                    pm.getPaymentStatus(studentId).name()
+                            .equalsIgnoreCase("PARTIAL"));
+
+            // ---- Invalid amounts ----
+            expectRejected(pm, studentId, 0.00, "Amount of 0");
+            expectRejected(pm, studentId, -100.00, "Negative amount");
+            expectRejected(pm, studentId, 6000.00,
+                    "Amount above the balance (6000)");
+
+            check("Balance is still 5000 after rejected payments",
+                    close(pm.getRemainingBalance(studentId), 5000.00));
+
+            check("Only one payment is in the history so far",
+                    pm.getPaymentHistory(studentId).size() == 1);
+
+            // ---- Final payment of 5,000 ----
+            pm.recordPayment(studentId, 5000.00,
+                    LocalDate.now(), "Final payment");
+
+            check("Balance is 0 after paying 5000",
+                    close(pm.getRemainingBalance(studentId), 0.00));
+
+            check("Status is Paid after the final payment",
+                    pm.getPaymentStatus(studentId).name()
+                            .equalsIgnoreCase("PAID"));
+
+            check("Payment history has two records",
+                    pm.getPaymentHistory(studentId).size() == 2);
+
+            // ---- Paid student must not appear in the unpaid list ----
+            boolean stillListed = false;
+
+            for (Student s : pm.getStudentsWithBalance()) {
+                if (s.getStudentId().equals(studentId)) {
+                    stillListed = true;
+                }
+            }
+
+            check("Paid student is not in the unpaid balances list",
+                    !stillListed);
+
+            // ---- Overpaying a fully paid account must fail ----
+            expectRejected(pm, studentId, 1.00,
+                    "Payment on a fully paid account");
+
         } catch (Exception e) {
+            check("Setup or payment flow threw an unexpected exception: "
+                    + e, false);
             e.printStackTrace();
         }
-    }
 
-    @FunctionalInterface
-    interface ThrowingAction {
-        void run() throws Exception;
-    }
+        System.out.println("\nResults: " + passed
+                + " passed, " + failed + " failed");
 
-    private static void assertThrows(ThrowingAction action, String label) {
-        try {
-            action.run();
-            throw new AssertionError("Expected exception for: " + label);
-        } catch (PaymentException expected) {
-            System.out.println("Passed [" + label + "]: " + expected.getMessage());
-        } catch (Exception e) {
-            throw new AssertionError("Unexpected exception for [" + label + "]: " + e.getMessage(), e);
-        }
-    }
-
-    private static void assertEquals(double expected, double actual, String msg) {
-        if (Math.abs(expected - actual) > 0.001) {
-            throw new AssertionError(msg + " | Expected: " + expected + ", Actual: " + actual);
-        }
-    }
-
-    private static void assertEquals(Object expected, Object actual, String msg) {
-        if (!expected.equals(actual)) {
-            throw new AssertionError(msg + " | Expected: " + expected + ", Actual: " + actual);
-        }
+        System.out.println(failed == 0
+                ? "TC4 RESULT: PASS"
+                : "TC4 RESULT: FAIL");
     }
 }
+
