@@ -2,10 +2,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Login, main menu loop, routing to the module menus, and the Search and Sort submenu.
- * @author Member 5 (Termoso)
- */
 public class MainMenu {
     private static final int MAX_ATTEMPTS = 3;
     private static final String LINE = "==================================================";
@@ -26,7 +22,6 @@ public class MainMenu {
         this.reports = new ReportGenerator(dorm);
     }
 
-    /** Logs in (three attempts) and then shows the menu until the administrator exits. */
     public void run() {
         if (!login()) {
             System.out.println("Too many failed attempts. Exiting.");
@@ -49,8 +44,6 @@ public class MainMenu {
             }
         }
     }
-
-    // ---------- login / exit / save ----------
 
     private boolean login() {
         System.out.println(LINE);
@@ -78,8 +71,6 @@ public class MainMenu {
             return false;
         }
     }
-
-    /** @return true when the program should end. */
     private boolean exit() {
         if (!InputHelper.readYesNo("Are you sure you want to exit? (y/n): ")) return false;
         while (!save()) {
@@ -88,8 +79,6 @@ public class MainMenu {
         System.out.println("Goodbye! Thank you for using DormTrack.");
         return true;
     }
-
-    // ---------- menus ----------
 
     private void showMenu() {
         System.out.println();
@@ -129,8 +118,6 @@ public class MainMenu {
             }
         }
     }
-
-    // ---------- search and sort ----------
 
     private void searchAndSortMenu() {
         boolean back = false;

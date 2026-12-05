@@ -2,12 +2,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Central coordinator (facade). Creates the four managers and the FileManager,
- * and enforces the rules that involve more than one module. It contains
- * coordination code only; module rules stay in the module managers.
- * @author Member 5 (Termoso)
- */
 public class DormitoryManager {
     private final StudentManager studentManager;
     private final RoomManager roomManager;
@@ -19,7 +13,6 @@ public class DormitoryManager {
 
     public DormitoryManager() { this("data"); }
 
-    /** @param dataFolder folder that holds the four data files (tests use a separate one). */
     public DormitoryManager(String dataFolder) {
         studentManager    = new StudentManager();
         roomManager       = new RoomManager();
@@ -29,15 +22,10 @@ public class DormitoryManager {
         admin             = new Admin("Dormitory Administrator", "09000000000", "admin", "admin123");
     }
 
-    // ---------- login ----------
-
     public boolean login(String username, String password) {
         return admin.authenticate(username, password);
     }
 
-    // ---------- file loading and saving ----------
-
-    /** Loads rooms, students, assignments, payments (in that order), then rebuilds occupancy. */
     public void loadAllData() throws DataFileException {
         loadReport.clear();
         fileManager.clearWarnings();
@@ -71,7 +59,6 @@ public class DormitoryManager {
         }
     }
 
-    /** Rewrites all four data files. */
     public void saveAllData() throws DataFileException {
         fileManager.ensureDataFiles();
         fileManager.saveStudents(studentManager.getAll());
@@ -80,10 +67,7 @@ public class DormitoryManager {
         fileManager.savePayments(paymentManager.getAll());
     }
 
-    /** @return human-readable summary of the last load, including skipped lines. */
     public List<String> getLoadReport() { return loadReport; }
-
-    // ---------- cross-module rules (R5) ----------
 
     public void deleteStudent(String studentId) throws DormTrackException {
         if (studentManager.findById(studentId) == null)
@@ -102,8 +86,6 @@ public class DormitoryManager {
                     + " has assignment records and cannot be deleted (history is preserved).");
         roomManager.deleteRoom(roomNumber);
     }
-
-    // ---------- getters ----------
 
     public StudentManager getStudentManager()       { return studentManager; }
     public RoomManager getRoomManager()             { return roomManager; }

@@ -1,7 +1,3 @@
-/**
- * Program entry point. Run from the project root so that the data/ folder is found.
- * @author Member 5 (Termoso)
- */
 public class Main {
     public static void main(String[] args) {
         DormitoryManager dorm = new DormitoryManager();
