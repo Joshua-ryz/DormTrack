@@ -61,12 +61,8 @@ public class TestPaymentModule {
             ));
 
             rm.addRoom(new Room(
-                "A-101",
-                RoomType.values()[0],
-                2,
-                8000.00,
-                false
-        ));
+                    "A-101", RoomType.values()[0], 2, 8000.00, false
+            ));
 
             am.assignStudent(
                     "ASSIGN-001",
@@ -153,3 +149,4 @@ public class TestPaymentModule {
                 : "TC4 RESULT: FAIL");
     }
 }
+
