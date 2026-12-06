@@ -16,10 +16,12 @@ DormTrack is a console-based Java application that helps dormitory administrator
 5. [Using DormTrack](#using-dormtrack)
 6. [Business Rules](#business-rules)
 7. [Data Files](#data-files)
-8. [Testing](#testing)
-9. [Limitations](#limitations)
-10. [Team](#team)
-11. [Contributing (Group Workflow)](#contributing-group-workflow)
+8. [Sample Data](#sample-data)
+9. [Testing](#testing)
+10. [Troubleshooting](#troubleshooting)
+11. [Limitations](#limitations)
+12. [Team](#team)
+13. [Contributing (Group Workflow)](#contributing-group-workflow)
 
 ---
 
@@ -42,6 +44,15 @@ DormTrack is a console-based Java application that helps dormitory administrator
 - **JDK 17 or later** (all group members should use the same version)
 - A terminal or command prompt
 - No external libraries or database needed
+
+Check your versions with:
+
+```bash
+javac -version
+java -version
+```
+
+Both commands should report the same major version. If they differ, see [Troubleshooting](#troubleshooting).
 
 ---
 
@@ -83,7 +94,7 @@ DormTrack/
 │   ├── TestAssignmentModule.java
 │   ├── TestPaymentModule.java
 │   └── TestFilePersistence.java
-├── data/                    Local data storage
+├── data/                    Local data storage (sample data included)
 │   ├── students.txt
 │   ├── rooms.txt
 │   ├── assignments.txt
@@ -91,6 +102,8 @@ DormTrack/
 ├── docs/                    Proposal, diagrams, test cases, report, slides
 └── README.md
 ```
+
+The `out/` folder is created when you compile. It holds the compiled `.class` files and is not part of the submitted source.
 
 ### Architecture
 
@@ -104,6 +117,8 @@ The code is arranged in layers; each layer talks only to the layer directly belo
 | Module managers (business rules) | `StudentManager`, `RoomManager`, `AssignmentManager`, `PaymentManager` |
 | Entities | `Person` → `Student`, `Admin`; `Room`; `RoomAssignment`; `Payment` |
 | Persistence | `FileManager` → `data/*.txt` |
+
+Rules that involve more than one module (deleting a student or a room that has assignment records) are enforced in `DormitoryManager`, so the managers never depend on each other in a circle.
 
 ---
 
@@ -124,6 +139,19 @@ Run from the **project root** so the relative `data/` folder is found:
 javac -d out src/*.java tests/*.java
 ```
 
+If the compiler and the runtime are different Java versions on your computer, compile for Java 17 instead:
+
+```bash
+javac --release 17 -d out src/*.java tests/*.java
+```
+
+If the wildcard does not work in your Windows terminal, list the files first:
+
+```bash
+dir /s /b src\*.java tests\*.java > sources.txt
+javac -d out @sources.txt
+```
+
 ### 3. Run
 
 ```bash
@@ -132,18 +160,28 @@ java -cp out Main
 
 On startup, DormTrack checks the `data/` folder, creates any missing files, loads all records, and shows a load summary (including any skipped lines). You are then asked to log in.
 
-> **Windows note:** the commands above work in Command Prompt and PowerShell. If you are using an IDE (IntelliJ, Eclipse, NetBeans, VS Code), set the **working directory to the project root** so `data/` is located correctly.
+> **Always start the program from the project root.** If you start it from inside `src/`, it looks for `src/data/`, finds nothing, and starts with empty records.
+
+> **IDE note:** if you use IntelliJ, Eclipse, NetBeans or VS Code, set the **working directory to the project root** so `data/` is located correctly.
 
 ### Login
 
-The default administrator account is defined inside the program (see `Admin` / `DormitoryManager`) for this academic prototype. It is not stored in a file.
+The default administrator account is defined inside the program (see `DormitoryManager`) for this academic prototype. It is not stored in a file.
 
 ```
-Username: <default username>
-Password: <default password>
+Username: admin
+Password: admin123
 ```
 
-> Replace the placeholders above with the credentials defined in the final code. After three failed attempts, the program exits.
+After three failed attempts, the program exits.
+
+### Expected start-up result with the sample data
+
+```
+Loaded 100 room(s), 130 student(s), 139 assignment(s), 166 payment(s).
+```
+
+with no damaged-line warnings.
 
 ---
 
@@ -174,8 +212,8 @@ Select an option: _
 |---|---|
 | Student Management | Register, view all, view one, update, delete, search by ID or name, sort by ID or name |
 | Room Management | Add, view, update, delete, set maintenance, view available rooms, sort |
-| Room Assignment | Assign, check in, transfer, check out, view active assignments, view history |
-| Payment Management | Record payment, view balance, view payment history, list unpaid balances, sort payments |
+| Room Assignment | Assign, check in, check out, transfer, view assignments, save assignments |
+| Payment Management | Record payment, view balance and status, view payment history, list unpaid balances, sort payments |
 | Search and Sort Records | Choose record type (students, rooms, payments), then search or sort |
 | Reports and Monitoring | Occupancy report, availability list, resident list, payment summary, unpaid balances |
 
@@ -188,6 +226,8 @@ Select an option: _
 5. Record payments (**Payment Management**). The system shows the amount due, total paid, remaining balance, and status.
 6. Search, sort, or open **Reports and Monitoring** for summaries.
 7. Choose **Save Data** at any time. Choosing **Exit** also saves automatically.
+
+> **Exit and Save Data rewrite the four data files** from the records currently in memory. If a data problem occurred while loading, saving can overwrite the original files. Keep a backup of `data/` before testing (see [Testing](#testing)).
 
 ### Input Formats
 
@@ -223,7 +263,7 @@ Select an option: _
 
 ## Data Files
 
-All data is stored in `data/`, one record per line, with fields separated by the vertical bar `|`. Dates use `yyyy-MM-dd`; an empty field means no value.
+All data is stored in `data/`, one record per line, with fields separated by the vertical bar `|`. Dates use `yyyy-MM-dd`; an empty field means no value (the assignment loader also accepts `-` for an empty date).
 
 | File | Line format |
 |---|---|
@@ -232,10 +272,40 @@ All data is stored in `data/`, one record per line, with fields separated by the
 | `assignments.txt` | `assignmentId\|studentId\|roomNumber\|assignedDate\|checkInDate\|checkOutDate\|status` |
 | `payments.txt` | `paymentId\|studentId\|amount\|paymentDate\|remarks` |
 
+Accepted values:
+
+| Field | Values |
+|---|---|
+| `roomType` | `SINGLE`, `DOUBLE`, `TRIPLE`, `QUAD` |
+| `underMaintenance` | `true`, `false` |
+| assignment `status` | `ASSIGNED`, `CHECKED_IN`, `CHECKED_OUT`, `TRANSFERRED` |
+
 - **Load order:** rooms → students → assignments → payments (assignments need the other two to resolve references).
 - Room occupancy is **recalculated from active assignments** after loading, so it is never stored and cannot become inconsistent.
-- Missing files are created automatically. Damaged lines are reported and skipped; one bad line does not stop the program.
+- Missing files are created automatically. Damaged lines are reported with the file name and line number, then skipped; one bad line does not stop the program.
 - **Do not edit these files by hand** unless you are deliberately testing damaged-file handling.
+
+---
+
+## Sample Data
+
+The `data/` folder ships with fictional sample records so the system can be demonstrated and tested without typing records in by hand. No real student information is used.
+
+| File | Records | Notes |
+|---|---|---|
+| `students.txt` | 130 | IDs in the `YYYY-NNNNN` format, fictional names and contact numbers |
+| `rooms.txt` | 100 | Buildings A–E, rooms `A-101` to `E-210`; types SINGLE, DOUBLE, TRIPLE, QUAD; 6 rooms under maintenance |
+| `assignments.txt` | 139 | 110 active (Assigned or Checked In), 12 Checked Out, 17 Transferred; 8 students have no assignment |
+| `payments.txt` | 166 | Totals never exceed a student's semester fee; mix of Paid, Partial, and Unpaid accounts |
+
+The sample data follows the business rules: no student has more than one active assignment, no room is over capacity, and no room under maintenance has an active occupant.
+
+**To reset the demo data,** copy your backup of the four files back into `data/`:
+
+```bash
+# PowerShell
+Copy-Item data_backup\*.txt data\ -Force
+```
 
 ---
 
@@ -253,6 +323,8 @@ java -cp out TestFilePersistence
 
 > This assumes each driver has a `main` method. Adjust if your drivers are run differently.
 
+> **Back up `data/` before running tests or the full system test.** Choosing Save Data or Exit rewrites the data files, so keep a clean copy (for example `data_backup/`) so you can restore the demo data afterwards.
+
 ### Required Test Cases
 
 | Test | Owner | Scenario | Expected result |
@@ -265,7 +337,32 @@ java -cp out TestFilePersistence
 
 ### Full System Test Scenario
 
-Start with empty data → log in → add students and rooms → assign → check in → record payments → transfer → check out → view reports → save → exit → restart → confirm everything loaded. Also test wrong passwords, invalid input, an empty file, and a damaged file.
+Start with the sample data (or empty data) → log in → add students and rooms → assign → check in → record payments → transfer → check out → view reports → save → exit → restart → confirm everything loaded. Also test wrong passwords, invalid input, an empty file, and a damaged file.
+
+### Menu Checks with the Sample Data
+
+| Menu | Example input | Expected result |
+|---|---|---|
+| Student Management | Delete `2026-10435` (has an assignment) | Rejected: the student has assignment records and cannot be deleted (R5) |
+| Room Assignment | Assign a student to `A-103` (under maintenance) | Rejected: the room is under maintenance (R3) |
+| Room Assignment | Assign `2026-10435` (already in a room) to another room | Rejected: the student already has an active assignment (R2) |
+| Payment Management | Pay `0`, `-500`, `abc`, or more than the remaining balance | Rejected with a clear message; the balance does not change (R6) |
+| Payment Management | List unpaid balances | Lists the students who still owe money, for example `2026-10218` |
+| Search and Sort | Search students by name `santos` (any letter case) | Returns every student whose name contains "santos" |
+
+---
+
+## Troubleshooting
+
+| Problem | Cause | Fix |
+|---|---|---|
+| The program starts with 0 records | It was started from `src/` or another folder, so it did not find `data/` | Run `java -cp out Main` from the project root |
+| `UnsupportedClassVersionError ... class file version 69.0 ... only recognizes class file versions up to 65.0` | `javac` and `java` are different JDK versions | Delete `out/` and compile with `javac --release 17 -d out src/*.java tests/*.java` |
+| `duplicate class: TestXxx` while compiling | The same test driver exists in both `src/` and `tests/` | Keep each test driver in `tests/` only |
+| Files are not found (students, assignments, payments) | File names must be plural: `students.txt`, `assignments.txt`, `payments.txt`, `rooms.txt` | Rename the files in `data/` |
+| `N damaged line(s) skipped` at start-up | A line in a data file does not match the expected format | Read the line number in the warning, fix that line, or restore the backup |
+| The unpaid balances list is empty | `PaymentManager` was created without the `StudentManager` | In `DormitoryManager`, use `new PaymentManager(assignmentManager, roomManager, studentManager)` |
+| A student or room with assignments can be deleted | The menu called the manager directly instead of `DormitoryManager` | Menus must call `DormitoryManager.deleteStudent()` and `deleteRoom()` |
 
 ---
 
@@ -312,6 +409,7 @@ This is an academic prototype. It does **not** include:
 - Commit small changes often with clear messages, e.g. `[M3] Add transfer logic`.
 - Edit only your own files. Ask the owner before changing someone else's file.
 - To change a shared class or method signature, post the change, the reason, and who is affected in the group chat first.
+- Keep test drivers in `tests/` only, never in `src/`.
 - Use PascalCase for classes, camelCase for methods and variables, and UPPER_CASE for constants.
 - Add Javadoc to every public method and put `@author Member N` in each file header.
 - Log every bug in the shared debugging log (bug ID, date, module, description, cause, fix, status, who fixed it).
@@ -324,7 +422,13 @@ Each member should add setup or usage notes for their own module below.
 - **Room Management (Almarines):** _TODO_
 - **Room Assignment (Lariosa):** _TODO_
 - **Payment Management (Palomo):** _TODO_
-- **Integration and Files (Termoso):** _TODO_
+- **Integration and Files (Termoso):**
+  - Compile and run from the project root so the relative `data/` folder is found.
+  - `DormitoryManager` creates the four managers and `FileManager`, loads the data in the order rooms → students → assignments → payments, and rebuilds room occupancy from the active assignments.
+  - `PaymentManager` is created with the `StudentManager` so the unpaid balances list works.
+  - Deleting a student or room is checked in `DormitoryManager` (it refuses when assignment records exist). The menus must call it instead of the module manager.
+  - `FileManager` creates missing files and reports damaged lines with the file name and line number instead of stopping.
+  - The default login is `admin` / `admin123`, defined in `DormitoryManager`. It is not stored in a file.
 
 ---
 
