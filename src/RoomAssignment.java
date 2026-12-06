@@ -9,6 +9,10 @@ import java.time.LocalDate;
 
 public class RoomAssignment implements Storable {
 
+    private static boolean isBlankDate(String s) {
+        return s == null || s.trim().isEmpty() || s.trim().equals("-");
+    }
+
     public enum AssignmentStatus {
         ASSIGNED,
         CHECKED_IN,
@@ -175,11 +179,11 @@ public class RoomAssignment implements Storable {
                     LocalDate.parse(data[3])
             );
 
-            if (!data[4].equals("-"))
-                assignment.checkInDate = LocalDate.parse(data[4]);
+            if (!isBlankDate(data[4]))
+                assignment.checkInDate = LocalDate.parse(data[4].trim());
 
-            if (!data[5].equals("-"))
-                assignment.checkOutDate = LocalDate.parse(data[5]);
+            if (!isBlankDate(data[5]))
+                assignment.checkOutDate = LocalDate.parse(data[5].trim());
 
             assignment.status = AssignmentStatus.valueOf(data[6]);
 

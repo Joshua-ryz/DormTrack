@@ -15,7 +15,7 @@ public class MainMenu {
 
     public MainMenu(DormitoryManager dorm) {
     this.dorm = dorm;
-    this.studentMenu = new StudentMenu(dorm.getStudentManager());
+    this.studentMenu = new StudentMenu(dorm);
     this.roomMenu = new RoomMenu(dorm);
     this.assignmentMenu = new AssignmentMenu(dorm.getAssignmentManager());
     this.paymentMenu = new PaymentMenu(dorm.getPaymentManager());

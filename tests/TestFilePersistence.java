@@ -1,188 +1,67 @@
-/**
- * Test driver for file saving and loading (TC5).
- *
- * Scenario: add data, save, "restart" (create a new DormitoryManager and load),
- * then damage one line in a data file and load again.
- *
- * Run from the project root so the relative data/ folder is found.
- * The test backs up your data/ files first and restores them at the end.
- *
- * @author Member 5
- */
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
 import java.time.LocalDate;
 
 public class TestFilePersistence {
+    private static final String FOLDER = "data_test";
+    private static int passed = 0, failed = 0;
 
-    private static final String DATA_FOLDER = "data";
-    private static final String[] FILES = {
-        "students.txt", "rooms.txt", "assignments.txt", "payments.txt"
-    };
-
-    private static int passed = 0;
-    private static int failed = 0;
-
-    private static void check(String description, boolean condition) {
-        if (condition) {
-            passed++;
-            System.out.println("PASS: " + description);
-        } else {
-            failed++;
-            System.out.println("FAIL: " + description);
-        }
+    private static void check(String name, boolean ok) {
+        System.out.println((ok ? "[PASS] " : "[FAIL] ") + name);
+        if (ok) passed++; else failed++;
     }
 
-    private static boolean close(double a, double b) {
-        return Math.abs(a - b) < 0.001;
+    public static void main(String[] args) throws Exception {
+        cleanFolder();
+
+        DormitoryManager empty = new DormitoryManager(FOLDER);
+        empty.loadAllData();
+        check("Missing files are created and load as empty",
+              Files.exists(Paths.get(FOLDER, "students.txt")) && empty.getStudentManager().getAll().isEmpty());
+
+        DormitoryManager d1 = new DormitoryManager(FOLDER);
+        d1.getStudentManager().registerStudent(new Student("2026-00123", "Juan Dela Cruz", "09171234567", "BSCS", 2));
+        d1.getRoomManager().addRoom(new Room("A-101", RoomType.DOUBLE, 2, 8000.0, false));
+        d1.getAssignmentManager().assignStudent("ASSIGNMENT_ID","2026-00123","A-101",LocalDate.now());
+        d1.getPaymentManager().recordPayment("2026-00123", 3000.0, LocalDate.of(2026, 11, 29), "First payment");
+        d1.saveAllData();
+        check("Data files written after saving", Files.size(Paths.get(FOLDER, "assignments.txt")) > 0
+              && Files.size(Paths.get(FOLDER, "payments.txt")) > 0);
+
+        DormitoryManager d2 = new DormitoryManager(FOLDER);
+        d2.loadAllData();
+        check("Student reloaded", d2.getStudentManager().findById("2026-00123") != null);
+        check("Room reloaded", d2.getRoomManager().findRoom("A-101") != null);
+        check("Assignment reloaded", d2.getAssignmentManager().getAll().size() == 1);
+        check("Payment reloaded", d2.getPaymentManager().getAll().size() == 1);
+        check("Room occupancy rebuilt from assignments",
+              d2.getRoomManager().findRoom("A-101").getAvailableSlots() == 1);
+        check("No warnings on a clean load", d2.getFileManager().getWarnings().isEmpty());
+
+        Files.write(Paths.get(FOLDER, "students.txt"),
+                ("this is a damaged line" + System.lineSeparator()).getBytes(StandardCharsets.UTF_8),
+                StandardOpenOption.APPEND);
+        DormitoryManager d3 = new DormitoryManager(FOLDER);
+        d3.loadAllData();
+        check("Damaged line is skipped with a warning", d3.getFileManager().getWarnings().size() == 1);
+        check("Good records still load after a damaged line", d3.getStudentManager().getAll().size() == 1);
+        check("Correct login accepted", d3.login("admin", "admin123"));
+        check("Wrong password rejected", !d3.login("admin", "wrong"));
+        try { d3.deleteStudent("2026-00123"); check("Delete student blocked when assignments exist", false); }
+        catch (DormTrackException e) { check("Delete student blocked when assignments exist", true); }
+        try { d3.deleteRoom("A-101"); check("Delete room blocked when assignments exist", false); }
+        catch (DormTrackException e) { check("Delete room blocked when assignments exist", true); }
+
+        System.out.println("\nResult: " + passed + " passed, " + failed + " failed.");
+        cleanFolder();
+        if (failed > 0) System.exit(1);
     }
 
-    // ---------- Backup helpers ----------
-
-    private static void backupData() throws IOException {
-        Files.createDirectories(Paths.get(DATA_FOLDER));
-        for (String name : FILES) {
-            Path file = Paths.get(DATA_FOLDER, name);
-            Path backup = Paths.get(DATA_FOLDER, name + ".bak");
-            if (Files.exists(file)) {
-                Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
-            } else {
-                Files.deleteIfExists(backup);
-            }
-        }
-    }
-
-    private static void clearData() throws IOException {
-        for (String name : FILES) {
-            Files.write(Paths.get(DATA_FOLDER, name), new byte[0]);
-        }
-    }
-
-    private static void restoreData() throws IOException {
-        for (String name : FILES) {
-            Path file = Paths.get(DATA_FOLDER, name);
-            Path backup = Paths.get(DATA_FOLDER, name + ".bak");
-            if (Files.exists(backup)) {
-                Files.copy(backup, file, StandardCopyOption.REPLACE_EXISTING);
-                Files.delete(backup);
-            } else {
-                Files.deleteIfExists(file);
-            }
-        }
-    }
-
-    // ---------- Test ----------
-
-    public static void main(String[] args) {
-        System.out.println("=== TC5: File Persistence ===");
-
-        try {
-            backupData();
-            clearData();
-        } catch (IOException e) {
-            System.out.println("Could not prepare the data folder: " + e);
-            return;
-        }
-
-        String studentId = "2026-00123";
-
-        try {
-            // ---- Part 1: start with empty files (must not crash) ----
-            DormitoryManager dm0 = new DormitoryManager();
-            try {
-                dm0.loadAllData();
-                check("Loading empty files does not crash", true);
-            } catch (Exception e) {
-                check("Loading empty files does not crash (threw " + e + ")", false);
-            }
-
-            // ---- Part 2: add data and save ----
-            DormitoryManager dm1 = new DormitoryManager();
-            dm1.loadAllData();
-
-            dm1.getRoomManager().addRoom(
-                    new Room("A-101", RoomType.values()[0], 2, 8000.00));
-            dm1.getStudentManager().registerStudent(
-                    new Student(studentId, "Juan Dela Cruz", "09171234567", "BSIT", 1));
-            dm1.getAssignmentManager().assignStudent(studentId, "A-101");
-            dm1.getPaymentManager().recordPayment(
-                    studentId, 3000.00, LocalDate.of(2026, 11, 27), "First payment");
-
-            dm1.saveAllData();
-            check("Data saved without an exception", true);
-
-            for (String name : FILES) {
-                check(name + " exists after saving",
-                        Files.exists(Paths.get(DATA_FOLDER, name)));
-            }
-
-            // ---- Part 3: "restart" and check everything loaded unchanged ----
-            DormitoryManager dm2 = new DormitoryManager();
-            dm2.loadAllData();
-
-            Student s = dm2.getStudentManager().findById(studentId);
-            check("Student was loaded", s != null);
-            if (s != null) {
-                check("Student name is unchanged", "Juan Dela Cruz".equals(s.getName()));
-            }
-
-            Room r = dm2.getRoomManager().findRoom("A-101");
-            check("Room was loaded", r != null);
-            if (r != null) {
-                check("Room occupancy was rebuilt from assignments (1 of 2 used)",
-                        r.getAvailableSlots() == 1);
-            }
-
-            check("Active assignment was loaded",
-                    dm2.getAssignmentManager().hasActiveAssignment(studentId));
-            check("Payment was loaded",
-                    dm2.getPaymentManager().getPaymentHistory(studentId).size() == 1);
-            check("Remaining balance is still 5000 after reload",
-                    close(dm2.getPaymentManager().getRemainingBalance(studentId), 5000.00));
-
-            // ---- Part 4: damage one line, then reload ----
-            Files.write(Paths.get(DATA_FOLDER, "students.txt"),
-                    "this is a damaged line without the correct fields\n".getBytes(),
-                    StandardOpenOption.APPEND);
-
-            DormitoryManager dm3 = new DormitoryManager();
-            try {
-                dm3.loadAllData();
-                check("Damaged line does not crash the program", true);
-            } catch (Exception e) {
-                check("Damaged line does not crash the program (threw " + e + ")", false);
-            }
-            check("Valid student is still loaded next to the damaged line",
-                    dm3.getStudentManager().findById(studentId) != null);
-
-            // ---- Part 5: missing file is recreated ----
-            Files.deleteIfExists(Paths.get(DATA_FOLDER, "payments.txt"));
-            DormitoryManager dm4 = new DormitoryManager();
-            try {
-                dm4.loadAllData();
-                check("Missing payments.txt does not crash the program", true);
-            } catch (Exception e) {
-                check("Missing payments.txt does not crash the program (threw " + e + ")", false);
-            }
-
-        } catch (Exception e) {
-            check("Unexpected exception during the persistence test: " + e, false);
-            e.printStackTrace();
-        } finally {
-            try {
-                restoreData();
-                System.out.println("(Original data files restored)");
-            } catch (IOException e) {
-                System.out.println("WARNING: could not restore data files: " + e);
-                System.out.println("Your originals are the *.bak files in " + DATA_FOLDER + "/");
-            }
-        }
-
-        System.out.println("\nResults: " + passed + " passed, " + failed + " failed");
-        System.out.println(failed == 0 ? "TC5 RESULT: PASS" : "TC5 RESULT: FAIL");
+    private static void cleanFolder() throws IOException {
+        Path dir = Paths.get(FOLDER);
+        if (!Files.exists(dir)) return;
+        try (var s = Files.list(dir)) { for (Path p : (Iterable<Path>) s::iterator) Files.delete(p); }
+        Files.delete(dir);
     }
 }

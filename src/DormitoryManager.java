@@ -15,11 +15,11 @@ public class DormitoryManager {
 
     public DormitoryManager(String dataFolder) {
         studentManager = new StudentManager();
-        roomManager    = new RoomManager();
-        fileManager    = new FileManager(dataFolder);
+        roomManager = new RoomManager();
+        fileManager = new FileManager(dataFolder);
         assignmentManager = new AssignmentManager(studentManager, roomManager, fileManager);
-        paymentManager    = new PaymentManager(assignmentManager, roomManager);
-        admin             = new Admin("Dormitory Administrator", "09000000000", "admin", "admin123");
+        paymentManager = new PaymentManager(assignmentManager, roomManager, studentManager);
+        admin = new Admin("Dormitory Administrator", "09000000000", "admin", "admin123");
     }
 
     public boolean login(String username, String password) {
