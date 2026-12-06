@@ -16,7 +16,7 @@ public class StudentMenu {
     public void run() {
         boolean running = true;
         while (running) {
-            System.out.println("\\n===== STUDENT MANAGEMENT =====");
+            System.out.println("\n===== STUDENT MANAGEMENT =====");
             System.out.println("1. Register student");
             System.out.println("2. View all students");
             System.out.println("3. View one student");

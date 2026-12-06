@@ -68,5 +68,9 @@ public class StudentManager {
         return new ArrayList<>(students);
     }
 
+    public List<Student> getAll() {
+        return getAllStudents();
+    }
+
     public int size() { return students.size(); }
 }
