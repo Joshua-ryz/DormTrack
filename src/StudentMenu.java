@@ -7,10 +7,11 @@ import java.util.List;
  */
 public class StudentMenu {
     private final StudentManager manager;
+    private final DormitoryManager dormitoryManager;
 
-    public StudentMenu(StudentManager manager) {
-        if (manager == null) throw new IllegalArgumentException("StudentManager is required.");
-        this.manager = manager;
+    public StudentMenu(DormitoryManager dormitoryManager) {
+        this.dormitoryManager = dormitoryManager;
+        this.manager = dormitoryManager.getStudentManager();
     }
 
     public void run() {
@@ -74,12 +75,15 @@ public class StudentMenu {
         System.out.println("Student updated. Student ID remains unchanged.");
     }
 
-    private void delete() throws StudentException {
+        private void delete() {
         String id = InputHelper.readText("Student ID to delete: ");
         if (InputHelper.readYesNo("Confirm deletion")) {
-            manager.deleteStudent(id);
-            System.out.println("Student deleted.");
-            System.out.println("Integration reminder: DormitoryManager must check assignment history before deletion.");
+            try {
+                dormitoryManager.deleteStudent(id);
+                System.out.println("Student deleted.");
+            } catch (DormTrackException e) {
+                System.out.println(e.getMessage());
+            }
         }
     }
 
